@@ -1,0 +1,4 @@
+env.d.ts
+SPEC.md
+.claude/
+prompt-history.json
