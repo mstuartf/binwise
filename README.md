@@ -10,13 +10,17 @@ Requires Node 22+ (`nvm use`) and a Cloudflare login, since Workers AI has no lo
 
 ```bash
 npm install
-npx wrangler login   # once
-npm run dev          # http://localhost:5173
+npx wrangler login              # once
+cp .dev.vars.example .dev.vars  # then add your Brave Search API key
+npm run dev                     # http://localhost:5173
 ```
+
+`MAX_STEPS` in `wrangler.jsonc` caps how many model steps (tool round trips) the agent takes per message.
 
 ## Deploy
 
 ```bash
+npx wrangler secret put BRAVE_API_KEY   # once
 npm run deploy
 ```
 

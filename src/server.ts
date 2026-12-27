@@ -1,25 +1,52 @@
 import { createWorkersAI } from "workers-ai-provider";
 import { routeAgentRequest } from "agents";
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
-import { convertToModelMessages, streamText } from "ai";
+import {
+  convertToModelMessages,
+  pruneMessages,
+  stepCountIs,
+  streamText
+} from "ai";
+import { systemPrompt } from "./prompt";
+import { createWebTools } from "./tools/web";
 
-// Must accept image input; Stage 2 also needs it to support tool calling.
+// Must accept image input and support tool calling.
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const DEFAULT_MAX_STEPS = 10;
 
 export class ChatAgent extends AIChatAgent<Env> {
   maxPersistedMessages = 100;
 
   async onChatMessage(_onFinish: unknown, options?: OnChatMessageOptions) {
     const workersai = createWorkersAI({ binding: this.env.AI });
+    const maxSteps = parseMaxSteps(this.env.MAX_STEPS);
 
     const result = streamText({
       model: workersai(MODEL, { sessionAffinity: this.sessionAffinity }),
-      messages: await convertToModelMessages(this.messages),
+      system: systemPrompt(new Date()),
+      // Drop old reasoning and tool results (fetched pages are large) from
+      // earlier turns; the model's answers to those turns are kept.
+      messages: pruneMessages({
+        messages: await convertToModelMessages(this.messages),
+        toolCalls: "before-last-2-messages",
+        reasoning: "before-last-message"
+      }),
+      tools: createWebTools(this.env),
+      stopWhen: stepCountIs(maxSteps),
+      // On the last allowed step, withhold tools so the model has to answer
+      // with what it has instead of stopping mid-search.
+      prepareStep: ({ stepNumber }) =>
+        stepNumber >= maxSteps - 1 ? { toolChoice: "none" } : {},
       abortSignal: options?.abortSignal
     });
 
     return result.toUIMessageStreamResponse();
   }
+}
+
+function parseMaxSteps(value: string | undefined): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_MAX_STEPS;
 }
 
 export default {

@@ -5,6 +5,11 @@
   "compatibility_date": "2026-06-11",
   "compatibility_flags": ["nodejs_compat"],
   "ai": { "binding": "AI", "remote": true },
+  "vars": {
+    // Maximum model steps (each tool round trip is one step) per user message
+    "MAX_STEPS": "10"
+  },
+  "secrets": { "required": ["BRAVE_API_KEY"] },
   "assets": {
     "directory": "./public",
     "not_found_handling": "single-page-application",
