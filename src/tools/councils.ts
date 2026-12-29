@@ -101,7 +101,22 @@ export function createCouncilTools(env: Env) {
           sourceUrls,
           savedAt: new Date().toISOString()
         };
-        await env.COUNCIL_RULES.put(councilCode, JSON.stringify(record));
+        const value = JSON.stringify(record);
+        try {
+          await env.COUNCIL_RULES.put(councilCode, value);
+        } catch (e) {
+          console.error("save_council_rules: KV put failed", {
+            councilCode,
+            bytes: value.length,
+            error: e instanceof Error ? e.message : String(e)
+          });
+          return { saved: false, error: "Could not save the rules." };
+        }
+        console.log("save_council_rules: saved", {
+          councilCode,
+          containers: rules.length,
+          bytes: value.length
+        });
         return { saved: true, councilName: council.name };
       }
     })

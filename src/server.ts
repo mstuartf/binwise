@@ -41,6 +41,26 @@ export class ChatAgent extends AIChatAgent<Env> {
       // with what it has instead of stopping mid-search.
       prepareStep: ({ stepNumber }) =>
         stepNumber >= maxSteps - 1 ? { toolChoice: "none" } : {},
+      // Tool errors (including inputs that fail schema validation) go back to
+      // the model rather than being thrown, so log them for observability.
+      onStepFinish: ({ content }) => {
+        for (const part of content) {
+          if (part.type === "tool-error") {
+            console.error("tool error", {
+              tool: part.toolName,
+              error:
+                part.error instanceof Error
+                  ? part.error.message
+                  : String(part.error)
+            });
+          }
+        }
+      },
+      onError: ({ error }) => {
+        console.error("streamText error", {
+          error: error instanceof Error ? error.message : String(error)
+        });
+      },
       abortSignal: options?.abortSignal
     });
 
