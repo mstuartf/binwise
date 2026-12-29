@@ -7,9 +7,12 @@
   "ai": { "binding": "AI", "remote": true },
   "vars": {
     // Maximum model steps (each tool round trip is one step) per user message
-    "MAX_STEPS": "10"
+    "MAX_STEPS": "15"
   },
   "secrets": { "required": ["BRAVE_API_KEY"] },
+  // Recycling rules per council, keyed by ONS code. No id: a local store is
+  // used in dev and the namespace is created on first deploy.
+  "kv_namespaces": [{ "binding": "COUNCIL_RULES" }],
   "assets": {
     "directory": "./public",
     "not_found_handling": "single-page-application",

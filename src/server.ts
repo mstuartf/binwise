@@ -8,6 +8,7 @@ import {
   streamText
 } from "ai";
 import { systemPrompt } from "./prompt";
+import { createCouncilTools } from "./tools/councils";
 import { createWebTools } from "./tools/web";
 
 // Must accept image input and support tool calling.
@@ -31,7 +32,10 @@ export class ChatAgent extends AIChatAgent<Env> {
         toolCalls: "before-last-2-messages",
         reasoning: "before-last-message"
       }),
-      tools: createWebTools(this.env),
+      tools: {
+        ...createCouncilTools(this.env),
+        ...createWebTools(this.env)
+      },
       stopWhen: stepCountIs(maxSteps),
       // On the last allowed step, withhold tools so the model has to answer
       // with what it has instead of stopping mid-search.

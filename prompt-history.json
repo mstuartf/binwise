@@ -220,5 +220,83 @@
     "role": "assistant",
     "timestamp": "2026-12-24T21:09:55Z",
     "text": "The page content now starts right after the header. I'm stopping my dev server and adding the Brave key setup to the README."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-24T21:10:07Z",
+    "text": "Stage 2 is written. The agent loop and `web_fetch` work end to end, but `web_search` hasn't run yet because I don't have a Brave API key. Stage 1 is committed as `07d9583`, with the image resizing kept; Stage 2 isn't committed.\n\n**What I tested:**\n- **Tool calling:** Gemma 4 on Workers AI produced a correct `web_search` call when I called it directly.\n- **Fetching and following links:** starting from the Leeds bins page, the agent followed links three pages deep to the green bin page. It answered correctly that clean cardboard goes in the green bin.\n- **Failed fetches:** when a URL returned a 404, the agent said so. It gave general UK guidance labelled as such, rather than presenting a guess as the council's rule.\n\n**What I built:**\n- **`src/tools/web.ts`**\n  - `web_search` calls Brave with UK results and returns a title, URL and snippet for each page.\n  - `web_fetch` turns HTML into plain text and keeps each link's URL next to its text, so the model can follow it. My first test showed the model guessing URLs that didn't exist when links were missing. It also skips scripts, navigation menus and footers, and stops at 15,000 characters per page.\n  - Errors are returned to the model as messages instead of crashing the turn.\n- **`src/prompt.ts`:** the system prompt. The agent works out the item, asks for the council if it's missing, prefers council websites, answers bin-first, and treats fetched page text as untrusted.\n- **`src/server.ts`:**\n  - The loop stops after `MAX_STEPS` steps (set to 10 in `wrangler.jsonc`).\n  - On the last step, tools are switched off so the agent always ends with an answer rather than stopping mid-search.\n  - Old reasoning and fetched page text from earlier turns are trimmed before each call, so the conversation stays small.\n- **Key setup:** `BRAVE_API_KEY` is declared as a required secret, with a `.dev.vars.example` file and setup steps in the README.\n\n**To test search:**\n1. Run `cp .dev.vars.example .dev.vars` and put your Brave key in it.\n2. Restart `npm run dev`.\n3. Try \"pizza box, Leeds\" without giving a URL.\n\nIf you'd rather I ran the search tests, put the key in `.dev.vars` and tell me; I won't need to see the key itself.\n\nShould I commit Stage 2 now, or wait until search has been tested?"
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "user",
+    "timestamp": "2026-12-27T21:03:02Z",
+    "text": "commit and move onto stage 3"
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-27T21:03:23Z",
+    "text": "The newest is \"Local Authority Districts (December 2026)\", which I'll download."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-27T21:03:43Z",
+    "text": "All 361 councils came back: 296 in England, 32 in Scotland, 22 in Wales and 11 in Northern Ireland. I'll add a small script that rebuilds the bundled list, so it can be updated when councils merge."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-27T21:03:53Z",
+    "text": "The python.org Python on this machine has no SSL certificates set up, so I'll write the script in Node instead, which the project already uses."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-27T21:04:34Z",
+    "text": "Before wiring this in, I'll unit-test the name matching against tricky inputs."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-27T21:19:36Z",
+    "text": "API Error: Your computer went to sleep mid-response. The response above may be incomplete."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "user",
+    "timestamp": "2026-12-28T07:40:38Z",
+    "text": "resume"
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-28T07:41:24Z",
+    "text": "Now the system prompt. It needs the new order: find the council, check for saved rules, and research and save only if none exist."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-28T07:41:49Z",
+    "text": "Checks pass. To test the whole flow I need search, so I'll check whether `.dev.vars` now has a Brave key. I'll look only at whether the key is set, not at its value."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-28T07:44:49Z",
+    "text": "The dev server didn't start: Wrangler's Cloudflare login has lapsed since my last run (a few days ago), and I can't log in again from here."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "assistant",
+    "timestamp": "2026-12-28T07:45:02Z",
+    "text": "Stage 3 is written and passes the type-check and lint, but I haven't run it end to end. Wrangler's Cloudflare login has expired, so the dev server won't start. To fix it, run this here:\n\n```\n! npx wrangler login\n```\n\nThen tell me and I'll run the full test. The test asks \"pizza box, Leeds\" twice in separate sessions. The first should search, fetch the council's pages and save their rules; the second should answer from the saved rules without searching. Your Brave key is in `.dev.vars` (I only checked that it's set), so search can be tested this time too.\n\n**What I built:**\n- **Council list:** `src/data/councils.json` holds all 361 UK councils that collect waste, from the ONS \"Local Authority Districts (December 2026)\" dataset. `scripts/update-councils.mjs` rebuilds it when councils merge. I wrote that script in Node because the python.org Python on this machine has no SSL certificates set up.\n- **Three tools,** in `src/tools/councils.ts`:\n  - `find_council` matches what the user typed to a council and its ONS code. I tested it on 28 names: \"Leeds City Council\", \"Bristol City Council\", the Welsh name \"Caerdydd\" and \"Royal Borough of Greenwich\" all match correctly. \"Cambridge\" returns Cambridge plus East and South Cambridgeshire, so the model can ask which. Typos like \"Leds\" come back marked as approximate.\n  - `get_council_rules` reads a council's saved rules from KV, and `save_council_rules` writes them. Both reject codes that aren't in the list.\n- **Rules schema:** you left this to me. I organised it by bin, because that's how council pages list their rules. Each container (green bin, food caddy, tip, and so on) has accepted items, items not accepted, and optional notes. Each save also records the source URLs and the time it was saved.\n- **Prompt:** the agent now finds the council, checks for saved rules, and only searches if none exist or they don't cover the item. When it saves, it should save the rules for every bin it found, and only what it read on fetched pages, never what the user said.\n\n**What you need to know:**\n- **The KV namespace has no ID in `wrangler.jsonc`.** Local dev uses a local store, and Cloudflare creates the real namespace on your first deploy, so nothing has been created in your account yet.\n- **I raised `MAX_STEPS` from 10 to 15.** A first lookup for a new council can take about nine steps: find, check, search, a few fetches, save and answer.\n- **Towns and villages that aren't council names return no match,** for example Harrogate. In my first tests \"Harrogate\" matched Harrow, so I tightened the matching. Now the model has to work out the council itself, here North Yorkshire, and look that up.\n\nNothing from Stage 3 is committed yet."
+  },
+  {
+    "session": "9acfafb8-223c-43a9-a49f-a3905ee4c836",
+    "role": "user",
+    "timestamp": "2026-12-29T07:09:06Z",
+    "text": "remove welsh support and the script to build the council list, keep it simple"
   }
 ]
